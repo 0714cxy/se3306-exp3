@@ -5,8 +5,8 @@
 - **全栈框架**：Next.js 15（App Router）+ React 19 + TypeScript
 - **核心特性**：React Server Components（RSC）、Server Actions（`"use server"`）、`useOptimistic` 乐观点赞、`useActionState` 表单校验、`<Suspense>` 评论流式渲染
 - **数据持久化**：服务端文件数据库 `data/blog.json`（Promise 串行写队列 + 临时文件原子 `rename`），并提供 `/api/posts`、`/api/posts/[slug]`、`/api/health` REST 接口
-- **部署支持**：已提供 `Dockerfile` 与 `render.yaml`（Render / CloudBase / Node 服务器均支持 `npm run build && npm run start`）
-- **公开仓库**：https://github.com/0714cxy/se3306-exp3 （Gitee 同步目标：https://gitee.com/zdh0714/se3306-exp3）
+- **在线部署地址**：https://se3306-exp3.onrender.com/ （健康检查：https://se3306-exp3.onrender.com/api/health ）
+- **公开仓库**：https://gitee.com/zdh0714/se3306-exp3 （GitHub 镜像：https://github.com/0714cxy/se3306-exp3）
 
 ## 功能清单
 
