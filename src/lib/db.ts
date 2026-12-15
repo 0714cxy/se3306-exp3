@@ -1,4 +1,5 @@
 import fs from 'node:fs/promises';
+import os from 'node:os';
 import path from 'node:path';
 import { BlogPost, CATEGORIES, Category, CommentItem } from './types';
 
@@ -9,10 +10,14 @@ interface BlogDatabase {
   posts: BlogPost[];
 }
 
-const DATA_DIR = process.env.DATA_DIR
+const DEFAULT_DATA_DIR = process.env.DATA_DIR
   ? path.resolve(process.env.DATA_DIR)
-  : path.join(process.cwd(), 'data');
-const DB_FILE = path.join(DATA_DIR, 'blog.json');
+  : process.env.VERCEL
+    ? path.join(os.tmpdir(), 'se3306-exp3-data')
+    : path.join(process.cwd(), 'data');
+
+let activeDataDir = DEFAULT_DATA_DIR;
+const getDbFile = () => path.join(activeDataDir, 'blog.json');
 
 const SEED_POSTS: BlogPost[] = [
   {
@@ -142,7 +147,7 @@ function enqueueWrite<T>(task: () => Promise<T>): Promise<T> {
 
 async function ensureDb(): Promise<BlogDatabase> {
   try {
-    const raw = await fs.readFile(DB_FILE, 'utf-8');
+    const raw = await fs.readFile(getDbFile(), 'utf-8');
     const parsed = JSON.parse(raw) as BlogDatabase;
     if (Array.isArray(parsed.posts)) {
       return parsed;
@@ -150,17 +155,27 @@ async function ensureDb(): Promise<BlogDatabase> {
   } catch {
     // initialize seed file
   }
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const initial: BlogDatabase = { posts: SEED_POSTS };
+  const initial: BlogDatabase = { posts: structuredClone(SEED_POSTS) };
   await writeDbAtomic(initial);
   return initial;
 }
 
 async function writeDbAtomic(db: BlogDatabase): Promise<void> {
-  await fs.mkdir(DATA_DIR, { recursive: true });
-  const tmpFile = `${DB_FILE}.${Date.now()}.tmp`;
-  await fs.writeFile(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
-  await fs.rename(tmpFile, DB_FILE);
+  try {
+    await fs.mkdir(activeDataDir, { recursive: true });
+    const dbFile = getDbFile();
+    const tmpFile = `${dbFile}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
+    await fs.rename(tmpFile, dbFile);
+  } catch {
+    // Fallback to OS temp dir if deployment filesystem is read-only
+    activeDataDir = path.join(os.tmpdir(), 'se3306-exp3-data');
+    await fs.mkdir(activeDataDir, { recursive: true });
+    const dbFile = getDbFile();
+    const tmpFile = `${dbFile}.${Date.now()}.tmp`;
+    await fs.writeFile(tmpFile, JSON.stringify(db, null, 2), 'utf-8');
+    await fs.rename(tmpFile, dbFile);
+  }
 }
 
 export function todayString(): string {
